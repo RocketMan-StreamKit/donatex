@@ -25,6 +25,8 @@ type DonationCreatedPayload = {
   message?: string;
 };
 
+import { STATUS_REASONS, type StatusReason } from './status-reason';
+
 export type ConnectionState = 'offline' | 'connecting' | 'online' | 'error';
 
 export class DonatexSignalRClient {
@@ -36,19 +38,29 @@ export class DonatexSignalRClient {
   private healthCheckTimer: ReturnType<typeof setInterval> | null = null;
   private accessToken = '';
   private _state: ConnectionState = 'offline';
-  private onStateChange: ((state: ConnectionState) => void) | null = null;
+  private onStateChange:
+    | ((state: ConnectionState, reason?: StatusReason) => void)
+    | null = null;
 
   get state(): ConnectionState {
     return this._state;
   }
 
-  setOnStateChange(handler: (state: ConnectionState) => void) {
+  setOnStateChange(
+    handler: (state: ConnectionState, reason?: StatusReason) => void
+  ) {
     this.onStateChange = handler;
   }
 
-  private setState(state: ConnectionState) {
+  /**
+   * Updates the connection state and reports it with an optional reason for the status bar.
+   * @param state New connection state.
+   * @param reason Localized reason shown in the status hover (errors and reconnects).
+   * @example this.setState('error', STATUS_REASONS.timeout);
+   */
+  private setState(state: ConnectionState, reason?: StatusReason) {
     this._state = state;
-    this.onStateChange?.(state);
+    this.onStateChange?.(state, reason);
   }
 
   private parseMessage(raw: string): SignalRMessage | null {
@@ -104,7 +116,7 @@ export class DonatexSignalRClient {
     this.healthCheckTimer = setInterval(() => {
       if (Date.now() - this.lastMessageTime > CONNECTION_TIMEOUT_MS) {
         console.warn('[Donatex] Health check failed, reconnecting');
-        this.setState('error');
+        this.setState('error', STATUS_REASONS.timeout);
         this.destroyConnection(this.connection);
         this.connection = null;
         this.scheduleReconnect();
@@ -209,7 +221,7 @@ export class DonatexSignalRClient {
 
       ws.On('close', () => {
         if (!this.destroyed && this.connection === ws) {
-          this.setState('offline');
+          this.setState('offline', STATUS_REASONS.closed);
           this.scheduleReconnect();
         }
       });
@@ -223,7 +235,7 @@ export class DonatexSignalRClient {
       this.startHealthCheck();
       this.setState('online');
     } catch {
-      this.setState('error');
+      this.setState('error', STATUS_REASONS.connectFailed);
       this.scheduleReconnect();
     }
   }
