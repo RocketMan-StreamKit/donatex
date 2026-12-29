@@ -1,6 +1,6 @@
 import { DonatexSignalRClient, ConnectionState } from './signalr-client';
 import { notifyConnectionStatus } from './status-notify';
-import type { StatusReason } from './status-reason';
+import { STATUS_REASONS, type StatusReason } from './status-reason';
 
 const socketClient = new DonatexSignalRClient();
 
@@ -46,6 +46,10 @@ export const RegenerateConfig = () => {
       void socketClient.start(accessToken);
     } else {
       socketClient.stop();
+      status.Update({
+        current: 'offline',
+        message: STATUS_REASONS.notConfigured,
+      });
     }
 
     const fields: Parameters<typeof GenerateConfig>[0] = [];

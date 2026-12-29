@@ -30,4 +30,10 @@ export const STATUS_REASONS = {
     ru: 'Соединение с Donatex закрыто. Переподключение',
     uk: "З'єднання з Donatex закрито. Перепідключення",
   },
+  /** API key is not set. */
+  notConfigured: {
+    en: 'Not authorized. Enter the API key in the addon settings',
+    ru: 'Не авторизован. Укажите API-ключ в настройках аддона',
+    uk: 'Не авторизовано. Вкажіть API-ключ у налаштуваннях аддона',
+  },
 } satisfies Record<string, StatusReason>;
